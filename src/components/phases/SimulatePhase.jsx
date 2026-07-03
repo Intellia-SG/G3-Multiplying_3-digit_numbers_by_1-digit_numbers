@@ -1,7 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
 import PackBoxesStation from '../simulations/PackBoxesStation';
 import SplitAndAddStation from '../simulations/SplitAndAddStation';
 import ColumnClimbStation from '../simulations/ColumnClimbStation';
+import { useAudio } from '../../utils/audio';
+import { simulatePhaseNarration } from '../../utils/narration';
 
 const STATIONS = [
   { id: 0, label: '📦 Pack the Boxes', cpa: 'Concrete' },
@@ -12,6 +15,12 @@ const STATIONS = [
 export default function SimulatePhase({ simStationsComplete, onStationComplete, onComplete }) {
   const [activeStation, setActiveStation] = useState(0);
   const allComplete = simStationsComplete.every(Boolean);
+  const { playSequence } = useAudio();
+
+  useEffect(() => {
+    const seg = simulatePhaseNarration[0];
+    if (seg) return playSequence([seg]); // cancel on unmount
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleStationDone = (stationIndex) => {
     if (onStationComplete) onStationComplete(stationIndex);
@@ -23,18 +32,21 @@ export default function SimulatePhase({ simStationsComplete, onStationComplete, 
 
   return (
     <div className="simulate-phase">
-      <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.6rem', color: 'var(--gold)', textAlign: 'center' }}>
-        🧪 Simulation Lab
-      </h2>
-      <p style={{ color: 'var(--text-secondary)', textAlign: 'center', maxWidth: '500px' }}>
-        Practice with three different strategies before your world tour quiz!
-      </p>
+      <div className="station-header">
+        <span className="phase-badge phase-badge-simulate">🧪 Simulate</span>
+        <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '2rem', color: 'var(--white)', marginTop: '8px' }}>
+          Simulation Lab
+        </h2>
+        <p style={{ color: 'var(--text-secondary)', maxWidth: '500px', margin: '4px auto 0' }}>
+          Practice with three different strategies before your world tour quiz!
+        </p>
+      </div>
 
-      <div className="sim-tabs">
+      <div className="station-tabs">
         {STATIONS.map(station => (
           <button
             key={station.id}
-            className={`sim-tab ${activeStation === station.id ? 'active' : ''} ${simStationsComplete[station.id] ? 'completed' : ''}`}
+            className={`station-tab ${activeStation === station.id ? 'active' : ''} ${simStationsComplete[station.id] ? 'completed' : ''}`}
             onClick={() => setActiveStation(station.id)}
           >
             {simStationsComplete[station.id] ? '✅ ' : ''}{station.label}

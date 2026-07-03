@@ -5,7 +5,7 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const AUDIO_DIR = path.join(__dirname, '../public/audio');
+const AUDIO_DIR = path.join(__dirname, '../public/assets/audio');
 const MAP_FILE = path.join(__dirname, '../src/utils/audioMap.js');
 
 async function main() {
@@ -23,7 +23,7 @@ async function main() {
   const mapContent = fs.readFileSync(MAP_FILE, 'utf-8');
   const activeFiles = new Set();
   
-  const matches = mapContent.matchAll(/"([^"]+\.mp3)"/g);
+  const matches = mapContent.matchAll(/"\/assets\/audio\/([^"]+\.mp3)"/g);
   for (const match of matches) {
     activeFiles.add(match[1]);
   }

@@ -106,22 +106,17 @@ export default function PlayPhase({ state, dispatch, onComplete }) {
     const passed = canUnlockWorld(worldCorrect);
     return (
       <div className="play-phase">
-        <div className="play-question-card" style={{ textAlign: 'center' }}>
+        <div className="score-card">
           <div style={{ fontSize: '3rem', marginBottom: '8px' }}>{worldConfig.emoji}</div>
-          <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.4rem', color: 'var(--gold)', marginBottom: '12px' }}>
-            {worldConfig.country} Complete!
-          </h3>
+          <div className="score-title">{worldConfig.country} Complete!</div>
           <p style={{ color: 'var(--text-secondary)', marginBottom: '16px' }}>
             {worldConfig.character}'s {worldConfig.business}
           </p>
 
-          <div style={{ fontSize: '1.2rem', marginBottom: '12px' }}>
-            Score: <strong>{worldCorrect}/10</strong>
-          </div>
-
-          <div style={{ fontSize: '2rem', marginBottom: '16px' }}>
+          <div className="score-value">{worldCorrect}/10</div>
+          <div className="star-display">
             {Array.from({ length: 3 }).map((_, i) => (
-              <span key={i} style={{ color: i < stars ? 'var(--gold)' : 'rgba(255,255,255,0.2)' }}>⭐</span>
+              <span key={i} className={`star ${i < calcStars(worldCorrect) ? 'earned' : 'empty'}`}>⭐</span>
             ))}
           </div>
 
@@ -199,18 +194,18 @@ export default function PlayPhase({ state, dispatch, onComplete }) {
         ))}
       </div>
 
-      {/* Stats bar */}
-      <div className="stats-bar">
-        <div className="stat-item">
-          <span className="stat-icon">⭐</span>
-          <span className="stat-value">{state.xp} XP</span>
+      {/* Stats bar - HUD style */}
+      <div className="hud">
+        <div className="hud-item">
+          <span>⭐</span>
+          <strong>{state.xp} XP</strong>
         </div>
-        <div className="stat-item">
-          <span className="stat-icon">🔥</span>
-          <span className="stat-value">{state.currentStreak}</span>
+        <div className="hud-item">
+          <span>🔥</span>
+          <strong>{state.currentStreak}</strong>
         </div>
-        <div className="stat-item">
-          <span className="stat-icon">📍</span>
+        <div className="hud-item">
+          <span>📍</span>
           <span>{questionIndex + 1}/{worldQuestions.length}</span>
         </div>
       </div>

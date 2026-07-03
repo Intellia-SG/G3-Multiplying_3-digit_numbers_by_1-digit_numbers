@@ -1,117 +1,117 @@
 // ──────────────────────────────────────────────────
 // ElevenLabs Audio Engine & Hook
-// Matches equal-tau.vercel.app audio pipeline
+// Pre-generated audio only. No API fallback.
+// Uses a global sequence token to prevent overlapping audio.
 // ──────────────────────────────────────────────────
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { audioMap } from './audioMap';
 
-// Voice IDs (mirrors reference implementation)
-export const VOICES = {
-  narrator: 'pNInz6obbfIdG2f91Xk1', // Rachel - friendly, clear
-  coach: 'TxGEqn5rmPaaZc5yW5dD',    // Orbit - encouraging
-};
-
-// Internal cache for pre-loaded sounds
+// Internal URL cache (pre-loaded blob URLs for instant playback)
 const audioCache = new Map();
-// Global ref for the currently playing narration (to allow stopping)
+
+// The single global audio element currently playing
 let activeAudio = null;
 
+// Monotonically increasing token. Every new sequence call bumps this.
+// Any in-flight sequence that sees a stale token aborts immediately.
+let globalToken = 0;
+
 /**
- * Fetches the URL for an audio file.
- * Fallback 1: Pre-generated local file (via audioMap)
- * Fallback 2: ElevenLabs API (if key provided)
+ * Resolves a text string to its pre-generated static URL.
+ * Returns null if the text has not been pre-generated.
  */
-export async function getAudioUrl(text, voiceId = VOICES.narrator) {
-  // Check memory cache
-  const cacheKey = `${voiceId}_${text}`;
-  if (audioCache.has(cacheKey)) {
-    return audioCache.get(cacheKey);
-  }
+export function getAudioUrl(text) {
+  if (audioCache.has(text)) return audioCache.get(text);
 
-  // Check static map (pre-generated files)
-  // The key generation matches what scripts/generate_audio.js produces
-  const safeText = text.replace(/[^a-zA-Z0-9]/g, '_').substring(0, 30).toLowerCase();
-  const mapKey = `${voiceId}_${safeText}`;
-  if (audioMap[mapKey]) {
-    const url = `/audio/${audioMap[mapKey]}`;
-    audioCache.set(cacheKey, url);
-    return url;
-  }
-
-  // Fallback to API if VITE_ELEVENLABS_API_KEY exists
-  const apiKey = import.meta.env.VITE_ELEVENLABS_API_KEY;
-  if (!apiKey) {
-    console.warn('ElevenLabs API key missing and audio not pre-generated. Silent skip.');
+  const path = audioMap[text];
+  if (!path) {
+    console.warn(`[Audio] No pre-generated file for: "${text}". Skipping.`);
     return null;
   }
 
-  try {
-    const response = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${voiceId}`, {
-      method: 'POST',
-      headers: {
-        'Accept': 'audio/mpeg',
-        'xi-api-key': apiKey,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        text,
-        model_id: 'eleven_monolingual_v1',
-        voice_settings: { stability: 0.5, similarity_boost: 0.75 },
-      }),
-    });
-
-    if (!response.ok) throw new Error('ElevenLabs API error');
-    
-    const blob = await response.blob();
-    const url = URL.createObjectURL(blob);
-    audioCache.set(cacheKey, url);
-    return url;
-  } catch (err) {
-    console.error('Audio fetch failed:', err);
-    return null;
-  }
+  audioCache.set(text, path);
+  return path;
 }
 
 /**
- * Plays a text string as audio, returning a Promise that resolves when finished.
- */
-export async function narrate(text, voiceId = VOICES.narrator) {
-  stopNarration(); // Stop any currently playing audio
-
-  const url = await getAudioUrl(text, voiceId);
-  if (!url) return Promise.resolve(); // Silent skip
-
-  return new Promise((resolve) => {
-    const audio = new Audio(url);
-    activeAudio = audio;
-    
-    audio.onended = () => {
-      if (activeAudio === audio) activeAudio = null;
-      resolve();
-    };
-    
-    audio.onerror = () => {
-      console.warn('Audio playback failed');
-      resolve();
-    };
-    
-    audio.play().catch(err => {
-      console.warn('Audio auto-play blocked by browser:', err);
-      resolve();
-    });
-  });
-}
-
-/**
- * Stops the currently playing narration immediately.
+ * Hard-stops whatever is currently playing and increments the global token.
+ * All in-flight sequences will detect the token change and abort.
  */
 export function stopNarration() {
+  globalToken++; // invalidate all running sequences
   if (activeAudio) {
     activeAudio.pause();
     activeAudio.currentTime = 0;
     activeAudio = null;
   }
+}
+
+/**
+ * Plays a single audio segment synchronously.
+ * Resolves when the audio ends, or immediately if stopped/not found.
+ * @param {string} text - The text string (must match audioMap key exactly)
+ * @param {number} token - The sequence token at time of call; aborts if stale.
+ */
+function playSingle(text, token) {
+  return new Promise((resolve) => {
+    if (globalToken !== token) { resolve(); return; }
+
+    const url = getAudioUrl(text);
+    if (!url) { resolve(); return; }
+
+    // Stop any previous audio first
+    if (activeAudio) {
+      activeAudio.pause();
+      activeAudio = null;
+    }
+
+    if (globalToken !== token) { resolve(); return; }
+
+    const audio = new Audio(url);
+    activeAudio = audio;
+
+    const cleanup = () => {
+      if (activeAudio === audio) activeAudio = null;
+      resolve();
+    };
+
+    audio.onended = cleanup;
+    audio.onerror = () => {
+      console.warn(`[Audio] Playback error for: "${text}"`);
+      cleanup();
+    };
+
+    audio.play().catch((err) => {
+      console.warn('[Audio] Autoplay blocked:', err.message);
+      cleanup();
+    });
+  });
+}
+
+/**
+ * Plays an array of narration segments { text, style } in strict sequence.
+ * Any previous sequence is automatically stopped before this starts.
+ * Returns a cleanup function that stops the sequence when called.
+ *
+ * @param {Array<{text: string, style: string}>} segments
+ * @returns {() => void} cleanup function
+ */
+export function narrateSequence(segments) {
+  stopNarration(); // stop any prior sequence; bumps globalToken
+  const myToken = globalToken;
+
+  (async () => {
+    for (const seg of segments) {
+      if (globalToken !== myToken) break; // aborted externally
+      await playSingle(seg.text, myToken);
+    }
+  })();
+
+  // Return a cancel function for useEffect cleanup
+  return () => {
+    if (globalToken === myToken) stopNarration();
+  };
 }
 
 /**
@@ -130,14 +130,26 @@ export function useAudio() {
     setIsAudioEnabled(prev => !prev);
   }, []);
 
-  const playText = useCallback(async (text, voiceId = VOICES.narrator) => {
-    if (!isEnabledRef.current) return Promise.resolve();
-    return narrate(text, voiceId);
+  /**
+   * Play a sequence of segments.
+   * Returns a cleanup / cancel function.
+   */
+  const playSequence = useCallback((segments) => {
+    if (!isEnabledRef.current) return () => {};
+    return narrateSequence(segments);
+  }, []);
+
+  /**
+   * Play a single text string immediately, stopping anything currently playing.
+   */
+  const playText = useCallback((text, style = 'statement') => {
+    if (!isEnabledRef.current) return () => {};
+    return narrateSequence([{ text, style }]);
   }, []);
 
   const stop = useCallback(() => {
     stopNarration();
   }, []);
 
-  return { isAudioEnabled, toggleAudio, playText, stop };
+  return { isAudioEnabled, toggleAudio, playSequence, playText, stop };
 }

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import Orbit from '../shared/Orbit';
+import { motion } from 'framer-motion';
 import BadgePanel from '../gamification/BadgePanel';
 import PassportStamps from '../gamification/PassportStamps';
 
@@ -16,56 +16,64 @@ export default function ReflectPhase({ state, onComplete }) {
 
   return (
     <div className="reflect-phase">
-      <Orbit mood="celebrating" size="lg" />
+      <motion.div
+        initial={{ opacity: 0, scale: 0.9 }}
+        animate={{ opacity: 1, scale: 1 }}
+        style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '24px' }}
+      >
+        <div className="certificate">
+          <div className="certificate-header">Journey Complete!</div>
+          <div className="certificate-title">🎉 Multiply & Explore</div>
+          <div className="certificate-topic">You've mastered 3-digit × 1-digit multiplication!</div>
 
-      <div className="reflect-card">
-        <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.8rem', marginBottom: '8px', color: 'var(--gold)' }}>
-          🎉 Journey Complete!
-        </h2>
-        <p style={{ color: 'var(--text-secondary)', marginBottom: '24px' }}>
-          You've travelled the world and mastered multiplying 3-digit numbers!
-        </p>
+          <div className="certificate-stats">
+            <div className="certificate-stat">
+              <div className="certificate-stat-value">{state?.xp || 0}</div>
+              <div className="certificate-stat-label">Total XP</div>
+            </div>
+            <div className="certificate-stat">
+              <div className="certificate-stat-value">{totalStars}/30</div>
+              <div className="certificate-stat-label">Stars ⭐</div>
+            </div>
+            <div className="certificate-stat">
+              <div className="certificate-stat-value">{(state?.badges || []).length}/9</div>
+              <div className="certificate-stat-label">Badges 🏅</div>
+            </div>
+          </div>
 
-        <div className="reflect-summary">
-          <div className="reflect-stat">
-            <div className="reflect-stat-value">{state?.xp || 0}</div>
-            <div className="reflect-stat-label">Total XP</div>
-          </div>
-          <div className="reflect-stat">
-            <div className="reflect-stat-value">{totalStars}/30</div>
-            <div className="reflect-stat-label">Stars ⭐</div>
-          </div>
-          <div className="reflect-stat">
-            <div className="reflect-stat-value">{(state?.badges || []).length}/9</div>
-            <div className="reflect-stat-label">Badges 🏅</div>
-          </div>
-          <div className="reflect-stat">
-            <div className="reflect-stat-value">{state?.maxStreak || 0}</div>
-            <div className="reflect-stat-label">Best Streak 🔥</div>
-          </div>
+          <PassportStamps stamps={state?.passportStamps || []} />
         </div>
 
-        <PassportStamps stamps={state?.passportStamps || []} />
-        <BadgePanel badges={state?.badges || []} />
+        <div className="reflect-card" style={{ maxWidth: '600px' }}>
+          <h3 style={{ fontFamily: 'var(--font-display)', fontSize: '1.4rem', marginBottom: '16px', color: 'var(--gold)' }}>
+            🏅 Your Badges
+          </h3>
+          <BadgePanel badges={state?.badges || []} />
 
-        <div style={{ marginTop: '24px', textAlign: 'left' }}>
-          <label style={{ display: 'block', fontFamily: 'var(--font-display)', fontSize: '1rem', fontWeight: 600, marginBottom: '8px' }}>
-            ✍️ Journal: Which country's shop was trickiest? Why?
-          </label>
-          <textarea
-            className="reflect-journal"
-            placeholder="Write your thoughts here..."
-            value={journalText}
-            onChange={e => setJournalText(e.target.value)}
-          />
-        </div>
+          <div style={{ marginTop: '24px', textAlign: 'left' }}>
+            <label style={{ display: 'block', fontFamily: 'var(--font-display)', fontSize: '1rem', fontWeight: 600, marginBottom: '8px', color: 'var(--text-primary)' }}>
+              ✍️ Journal: Which country's shop was trickiest? Why?
+            </label>
+            <textarea
+              className="reflect-journal"
+              placeholder="Write your thoughts here..."
+              value={journalText}
+              onChange={e => setJournalText(e.target.value)}
+            />
+          </div>
 
-        <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', marginTop: '24px' }}>
-          <button className="btn btn-primary" onClick={onComplete}>
-            🏠 Back to Home
-          </button>
+          <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', marginTop: '24px' }}>
+            <motion.button
+              className="btn btn-primary btn-lg"
+              onClick={onComplete}
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+            >
+              🏠 Back to Home
+            </motion.button>
+          </div>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

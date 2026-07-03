@@ -28,11 +28,12 @@ export default function ProgressMap({ currentPhase, phasesComplete }) {
           const isComplete = phasesComplete[phase.id];
           const isActive = phase.id === currentPhase;
           const isPast = index < currentIndex || isComplete;
+          const num = `0${index + 1}`;
 
           return (
             <React.Fragment key={phase.id}>
               <div className={`journey-step ${isActive ? 'active' : ''} ${isComplete && !isActive ? 'completed' : ''}`}>
-                <div className="journey-step-dot">{index + 1}</div>
+                <div className="journey-step-dot">{isComplete && !isActive ? '✓' : num}</div>
                 <div className="journey-step-label">{phase.label}</div>
               </div>
               {index < phases.length - 1 && (
