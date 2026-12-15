@@ -1,16 +1,12 @@
 import React from 'react';
 
-/**
- * Estimate then Exact question (Q8).
- * Shows the estimation step, then asks for exact product.
- */
 export default function EstimateQuestion({ question, onAnswer, disabled, selectedAnswer }) {
   const rounded = Math.round(question.multiplicand / 100) * 100;
   const estimate = rounded * question.multiplier;
 
   return (
-    <div>
-      <p className="play-question-text">
+    <div className="w-full flex flex-col items-center gap-3">
+      <p className="font-display font-black text-white text-base sm:text-lg md:text-xl max-w-2xl text-center leading-snug mt-1">
         {question.objectEmoji} {question.questionText}
       </p>
 
@@ -18,7 +14,7 @@ export default function EstimateQuestion({ question, onAnswer, disabled, selecte
         <div className="estimate-step">
           <div className="estimate-step-num">1</div>
           <div className="estimate-step-text">
-            Round {question.multiplicand} to the nearest hundred → <strong>{rounded}</strong>
+            Round {question.multiplicand} to nearest hundred → <strong>{rounded}</strong>
           </div>
         </div>
         <div className="estimate-step">
@@ -35,22 +31,18 @@ export default function EstimateQuestion({ question, onAnswer, disabled, selecte
         </div>
       </div>
 
-      <div className="play-options">
+      <div className="options-grid mt-1">
         {question.options.map((opt, i) => {
           const isSelected = selectedAnswer === opt;
           const isCorrect = opt === question.correctAnswer;
-          let className = 'play-option-btn';
-          if (disabled && isCorrect) className += ' correct';
-          else if (disabled && isSelected && !isCorrect) className += ' incorrect';
-          else if (isSelected) className += ' selected';
+          let cls = 'option-btn';
+          if (disabled && isCorrect) cls += ' correct';
+          else if (disabled && isSelected && !isCorrect) cls += ' wrong';
+          else if (isSelected) cls += ' selected';
+          else if (disabled) cls += ' disabled';
 
           return (
-            <button
-              key={i}
-              className={className}
-              onClick={() => onAnswer(opt)}
-              disabled={disabled}
-            >
+            <button key={i} className={cls} onClick={() => onAnswer(opt)} disabled={disabled}>
               {opt.toLocaleString()}
             </button>
           );

@@ -1,49 +1,43 @@
 import React from 'react';
 
-/**
- * Spot the Error question (Q9).
- * Shows a "worked solution" and asks which column (if any) has a mistake.
- */
 export default function SpotErrorQuestion({ question, onAnswer, disabled, selectedAnswer }) {
+  const showWrongHighlight = disabled && !question.isCorrectSolution;
+
   return (
-    <div>
-      <p className="play-question-text">
+    <div className="w-full flex flex-col items-center gap-3">
+      <p className="font-display font-black text-white text-base sm:text-lg md:text-xl max-w-2xl text-center leading-snug mt-1">
         {question.objectEmoji || '🔍'} {question.questionText}
       </p>
 
-      <div className="worked-solution">
-        <div style={{ fontSize: '0.9rem', color: 'var(--text-muted)', marginBottom: '8px' }}>
+      <div className="worked-solution w-full max-w-md">
+        <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '4px' }}>
           {question.characterName}'s work:
         </div>
         <div>
-          {question.multiplicand} × {question.multiplier} = {' '}
-          <span className={question.isCorrectSolution ? '' : 'wrong-digit'}>
+          {question.multiplicand} × {question.multiplier} ={' '}
+          <span className={showWrongHighlight ? 'wrong-digit' : ''}>
             {question.shownSolution.toLocaleString()}
           </span>
         </div>
-        {!question.isCorrectSolution && (
-          <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '8px' }}>
-            (Correct answer: {question.product.toLocaleString()})
+        {disabled && !question.isCorrectSolution && (
+          <div style={{ fontSize: '0.85rem', color: '#86efac', marginTop: '6px' }}>
+            Correct answer: {question.product.toLocaleString()}
           </div>
         )}
       </div>
 
-      <div className="play-options">
+      <div className="options-grid mt-1">
         {question.options.map((opt, i) => {
           const isSelected = selectedAnswer === opt;
           const isCorrect = opt === question.correctAnswer;
-          let className = 'play-option-btn';
-          if (disabled && isCorrect) className += ' correct';
-          else if (disabled && isSelected && !isCorrect) className += ' incorrect';
-          else if (isSelected) className += ' selected';
+          let cls = 'option-btn';
+          if (disabled && isCorrect) cls += ' correct';
+          else if (disabled && isSelected && !isCorrect) cls += ' wrong';
+          else if (isSelected) cls += ' selected';
+          else if (disabled) cls += ' disabled';
 
           return (
-            <button
-              key={i}
-              className={className}
-              onClick={() => onAnswer(opt)}
-              disabled={disabled}
-            >
+            <button key={i} className={cls} onClick={() => onAnswer(opt)} disabled={disabled}>
               {opt}
             </button>
           );
