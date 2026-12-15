@@ -3,44 +3,47 @@ import path from 'path';
 import https from 'https';
 import { fileURLToPath } from 'url';
 
-// Mock dependencies since this runs in Node outside Vite
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 import { allNarrations as phrases } from '../src/utils/narration.js';
 
-let API_KEY = process.env.VITE_ELEVENLABS_API_KEY;
-if (!API_KEY) {
-  try {
-    const envPath = path.join(__dirname, '../.env.local');
-    if (fs.existsSync(envPath)) {
-      const envContent = fs.readFileSync(envPath, 'utf8');
-      const match = envContent.match(/VITE_ELEVENLABS_API_KEY=([^\r\n]+)/);
-      if (match) {
-        API_KEY = match[1].trim();
+function loadApiKey() {
+  if (process.env.ELEVENLABS_API_KEY) return process.env.ELEVENLABS_API_KEY.trim();
+  if (process.env.VITE_ELEVENLABS_API_KEY) return process.env.VITE_ELEVENLABS_API_KEY.trim();
+
+  for (const envFile of ['.env.local', '.env']) {
+    try {
+      const envPath = path.join(__dirname, '..', envFile);
+      if (fs.existsSync(envPath)) {
+        const envContent = fs.readFileSync(envPath, 'utf8');
+        const match = envContent.match(/(?:VITE_)?ELEVENLABS_API_KEY=([^\r\n]+)/);
+        if (match) return match[1].trim().replace(/^["']|["']$/g, '');
       }
+    } catch (err) {
+      console.warn(`Could not read ${envFile}:`, err.message);
     }
-  } catch (err) {
-    console.warn("Could not read .env.local", err);
   }
+  return null;
 }
 
+const API_KEY = loadApiKey();
 const AUDIO_DIR = path.join(__dirname, '../public/assets/audio');
 const VOICE_ID = 'Xb7hH8MSUJpSbSDYk0k2'; // Alice
 const MODEL_ID = 'eleven_multilingual_v2';
 
 const STYLE_SETTINGS = {
-  'statement': { stability: 0.5, similarity_boost: 0.75, style: 0.0 },
-  'instruction': { stability: 0.5, similarity_boost: 0.75, style: 0.0 },
-  'question': { stability: 0.3, similarity_boost: 0.8, style: 0.2 },
-  'encouragement': { stability: 0.4, similarity_boost: 0.85, style: 0.4 },
-  'emphasis': { stability: 0.7, similarity_boost: 0.9, style: 0.0 },
-  'thinking': { stability: 0.6, similarity_boost: 0.7, style: 0.1 },
-  'celebration': { stability: 0.2, similarity_boost: 0.9, style: 0.5 },
+  statement:     { stability: 0.50, similarity_boost: 0.75, style: 0.30, use_speaker_boost: true },
+  instruction:   { stability: 0.52, similarity_boost: 0.75, style: 0.30, use_speaker_boost: true },
+  question:      { stability: 0.42, similarity_boost: 0.78, style: 0.45, use_speaker_boost: true },
+  encouragement: { stability: 0.40, similarity_boost: 0.85, style: 0.55, use_speaker_boost: true },
+  emphasis:      { stability: 0.68, similarity_boost: 0.88, style: 0.20, use_speaker_boost: true },
+  thinking:      { stability: 0.58, similarity_boost: 0.74, style: 0.35, use_speaker_boost: true },
+  celebration:   { stability: 0.35, similarity_boost: 0.85, style: 0.65, use_speaker_boost: true },
 };
 
 if (!API_KEY) {
-  console.error("Error: VITE_ELEVENLABS_API_KEY environment variable is required.");
+  console.error('Error: Set ELEVENLABS_API_KEY or VITE_ELEVENLABS_API_KEY in environment or .env/.env.local.');
   process.exit(1);
 }
 
@@ -48,9 +51,13 @@ if (!fs.existsSync(AUDIO_DIR)) {
   fs.mkdirSync(AUDIO_DIR, { recursive: true });
 }
 
-async function generateAudio(text, speechStyle) {
+function makeFilename(text, speechStyle) {
   const safeText = text.replace(/[^a-zA-Z0-9]/g, '_').substring(0, 30).toLowerCase();
-  const filename = `audio_${speechStyle}_${safeText}.mp3`;
+  return `audio_${speechStyle}_${safeText}.mp3`;
+}
+
+async function generateAudio(text, speechStyle) {
+  const filename = makeFilename(text, speechStyle);
   const filepath = path.join(AUDIO_DIR, filename);
 
   if (fs.existsSync(filepath)) {
@@ -58,7 +65,7 @@ async function generateAudio(text, speechStyle) {
     return filename;
   }
 
-  const voiceSettings = STYLE_SETTINGS[speechStyle] || STYLE_SETTINGS['statement'];
+  const voiceSettings = STYLE_SETTINGS[speechStyle] || STYLE_SETTINGS.statement;
 
   return new Promise((resolve, reject) => {
     const options = {
@@ -66,21 +73,23 @@ async function generateAudio(text, speechStyle) {
       path: `/v1/text-to-speech/${VOICE_ID}`,
       method: 'POST',
       headers: {
-        'Accept': 'audio/mpeg',
+        Accept: 'audio/mpeg',
         'xi-api-key': API_KEY,
-        'Content-Type': 'application/json'
-      }
+        'Content-Type': 'application/json',
+      },
     };
 
     const req = https.request(options, (res) => {
       if (res.statusCode !== 200) {
-        reject(new Error(`API Error: ${res.statusCode}`));
+        let body = '';
+        res.on('data', chunk => { body += chunk; });
+        res.on('end', () => reject(new Error(`API Error ${res.statusCode}: ${body}`)));
         return;
       }
-      
+
       const fileStream = fs.createWriteStream(filepath);
       res.pipe(fileStream);
-      
+
       fileStream.on('finish', () => {
         console.log(`Generated: ${filename}`);
         resolve(filename);
@@ -88,40 +97,45 @@ async function generateAudio(text, speechStyle) {
     });
 
     req.on('error', reject);
-    
+
     req.write(JSON.stringify({
       text,
       model_id: MODEL_ID,
-      voice_settings: voiceSettings
+      voice_settings: voiceSettings,
     }));
-    
+
     req.end();
   });
 }
 
 async function main() {
   const mapData = {};
-  
-  console.log(`Generating ${phrases.length} audio files...`);
-  
+  const seenFilenames = new Set();
+
+  console.log(`Processing ${phrases.length} narration segments...`);
+
   for (const item of phrases) {
+    const fn = makeFilename(item.text, item.style);
+    if (seenFilenames.has(fn)) {
+      console.warn(`Warning: Filename collision detected for "${item.text}" -> ${fn}`);
+    }
+    seenFilenames.add(fn);
+
     try {
       const filename = await generateAudio(item.text, item.style);
       mapData[item.text] = `/assets/audio/${filename}`;
-      
-      // Delay to avoid rate limits
-      await new Promise(r => setTimeout(r, 500));
+      await new Promise(r => setTimeout(r, 350));
     } catch (err) {
       console.error(`Failed to generate '${item.text}':`, err.message);
     }
   }
-  
+
   const mapContent = `// Auto-generated by scripts/generate_audio.js
 export const audioMap = ${JSON.stringify(mapData, null, 2)};
 `;
 
   fs.writeFileSync(path.join(__dirname, '../src/utils/audioMap.js'), mapContent);
-  console.log('Successfully updated src/utils/audioMap.js');
+  console.log(`Successfully updated src/utils/audioMap.js with ${Object.keys(mapData).length} entries.`);
 }
 
 main();

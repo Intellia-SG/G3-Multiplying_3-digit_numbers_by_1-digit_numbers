@@ -1,24 +1,29 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 
 /**
  * Full-screen feedback overlay for correct/incorrect answers.
  */
-export default function FeedbackOverlay({ isCorrect, xpEarned, message, hint, explanation, onContinue }) {
-  const [show, setShow] = useState(false);
-
-  useEffect(() => {
-    setShow(true);
-  }, []);
-
+export default function FeedbackOverlay({
+  isCorrect,
+  xpEarned,
+  message,
+  hint,
+  explanation,
+  buttonText,
+  onContinue,
+}) {
   return (
     <div className="feedback-overlay" onClick={onContinue}>
-      <div className={`feedback-card ${isCorrect ? 'correct' : 'incorrect'}`} onClick={e => e.stopPropagation()}>
+      <div
+        className={`feedback-card ${isCorrect ? 'correct' : 'incorrect'}`}
+        onClick={e => e.stopPropagation()}
+      >
         <div className="feedback-icon">
-          {isCorrect ? '🎉' : '😢'}
+          {isCorrect ? '🎉' : '💡'}
         </div>
 
         <div className={`feedback-title ${isCorrect ? 'correct' : 'incorrect'}`}>
-          {isCorrect ? 'Correct!' : 'Not quite...'}
+          {isCorrect ? 'Correct!' : 'Not quite!'}
         </div>
 
         {message && <div className="feedback-message">{message}</div>}
@@ -46,9 +51,9 @@ export default function FeedbackOverlay({ isCorrect, xpEarned, message, hint, ex
         <button
           className={`btn ${isCorrect ? 'btn-green' : 'btn-secondary'}`}
           onClick={onContinue}
-          style={{ marginTop: '16px' }}
+          style={{ marginTop: '16px', width: '100%' }}
         >
-          {isCorrect ? 'Continue →' : 'Try Again'}
+          {buttonText || 'Continue →'}
         </button>
       </div>
     </div>

@@ -1,0 +1,160 @@
+/* src/styles/WonderPhase.css */
+.wonder-wrap {
+  flex: 1;
+  height: 100%;
+  max-height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 12px;
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.wonder-content {
+  width: 100%;
+  max-width: 680px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+  box-sizing: border-box;
+}
+
+.wonder-card {
+  width: 100%;
+  padding: clamp(14px, 2vh, 24px) clamp(16px, 2.5vw, 30px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: clamp(8px, 1.3vh, 14px);
+  box-sizing: border-box;
+  background: rgba(26, 20, 68, 0.85);
+  border: 1px solid rgba(130, 110, 210, 0.25);
+  border-radius: var(--radius-lg, 18px);
+  box-shadow: 0 16px 45px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(20px);
+}
+
+.wonder-stadium-icon {
+  font-size: clamp(2.2rem, 3.5vw, 3rem);
+  line-height: 1;
+}
+
+.wonder-title {
+  color: var(--gold);
+  margin: 0;
+  font-size: clamp(1.35rem, 2.3vw, 1.9rem);
+  font-weight: 900;
+  line-height: 1.2;
+  text-shadow: 0 4px 18px rgba(255, 179, 0, 0.4);
+}
+
+.wonder-number-display {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1.5px dashed rgba(255, 179, 0, 0.45);
+  padding: 8px 18px;
+  border-radius: 12px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  max-width: 100%;
+}
+
+.wonder-num {
+  color: var(--gold-light);
+  font-size: clamp(1.1rem, 1.7vw, 1.4rem);
+  font-weight: 900;
+  letter-spacing: 0.5px;
+}
+
+.wonder-boxes-row {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.wonder-box-tile {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35);
+}
+
+.wonder-box-tag {
+  font-size: 0.65rem;
+  font-weight: 900;
+  color: #18181b;
+  background: rgba(255, 255, 255, 0.85);
+  border-radius: 6px;
+  padding: 0 4px;
+  line-height: 1.2;
+}
+
+.wonder-question-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 580px;
+}
+
+.wonder-q {
+  color: var(--text-secondary);
+  font-size: clamp(0.98rem, 1.15vw, 1.15rem);
+  line-height: 1.45;
+  font-weight: 700;
+  margin: 0;
+}
+
+.wonder-mascot-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 2px 0;
+}
+
+.wonder-nav-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.wonder-dots {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.wonder-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.25);
+  transition: all 0.2s ease;
+}
+
+.wonder-dot.active {
+  width: 24px;
+  border-radius: 9999px;
+  background: var(--gold);
+}
+
+.wonder-dot.done {
+  background: #22c55e;
+}

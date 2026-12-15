@@ -1,48 +1,102 @@
 import React from 'react';
-import { Volume2, VolumeX } from 'lucide-react';
+import '../styles/ProgressMap.css';
 import { useAudio } from '../utils/audio';
 
-// Helper component for the 5-phase dot tracker in the top bar
-export default function ProgressMap({ currentPhase, phasesComplete }) {
-  const { isAudioEnabled, toggleAudio } = useAudio();
-  
-  const phases = [
-    { id: 'wonder', label: 'Wonder' },
-    { id: 'story', label: 'Story' },
-    { id: 'simulate', label: 'Simulate' },
-    { id: 'play', label: 'Play' },
-    { id: 'reflect', label: 'Reflect' }
+export function BgSymbols() {
+  const symbols = [
+    { text: '124 × 4', top: '12%', left: '7%', size: '30px' },
+    { text: '496', top: '24%', left: '84%', size: '36px' },
+    { text: '213 × 3', top: '72%', left: '12%', size: '28px' },
+    { text: '639', top: '80%', left: '76%', size: '38px' },
+    { text: '146 × 6', top: '44%', left: '90%', size: '26px' },
+    { text: 'H | T | O', top: '18%', left: '46%', size: '26px' },
+    { text: '×', top: '62%', left: '52%', size: '34px' },
+    { text: '876', top: '86%', left: '38%', size: '32px' },
   ];
 
-  // Find index of current phase to determine active state
-  const currentIndex = phases.findIndex(p => p.id === currentPhase);
+  return (
+    <div className="floating-bg-container" aria-hidden="true">
+      {symbols.map((s, idx) => (
+        <span
+          key={idx}
+          className="floating-bg-item"
+          style={{
+            top: s.top,
+            left: s.left,
+            fontSize: s.size,
+            animationDelay: `${idx * 2.2}s`,
+          }}
+        >
+          {s.text}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+const PHASES = [
+  { key: 'wonder',   num: '01', icon: '🔍', label: 'Wonder'   },
+  { key: 'story',    num: '02', icon: '📖', label: 'Story'    },
+  { key: 'simulate', num: '03', icon: '🧪', label: 'Simulate' },
+  { key: 'play',     num: '04', icon: '🎮', label: 'Play'     },
+  { key: 'reflect',  num: '05', icon: '📝', label: 'Reflect'  },
+];
+
+export default function ProgressMap({ currentPhase, phasesComplete = {}, onHome, onGoPhase }) {
+  const { isAudioEnabled, toggleAudio } = useAudio();
 
   return (
-    <>
-      <button className="audio-toggle-btn" onClick={toggleAudio} title="Toggle Audio" aria-label="Toggle Audio">
-        {isAudioEnabled ? <Volume2 size={24} /> : <VolumeX size={24} />}
+    <header className="app-header">
+      <button className="home-btn" onClick={onHome} aria-label="Home">
+        <span className="home-icon">🏠</span>
+        <span className="home-text">Home</span>
       </button>
 
-      <div className="journey-bar">
-        {phases.map((phase, index) => {
-          const isComplete = phasesComplete[phase.id];
-          const isActive = phase.id === currentPhase;
-          const isPast = index < currentIndex || isComplete;
-          const num = `0${index + 1}`;
+      <div className="header-progress">
+        <nav className="progress-bar-nav" role="navigation" aria-label="Learning journey phases">
+          <div className="progress-bar-pill">
+            {PHASES.map((p, i) => {
+              const isActive = currentPhase === p.key;
+              const isCompleted = !!phasesComplete[p.key];
 
-          return (
-            <React.Fragment key={phase.id}>
-              <div className={`journey-step ${isActive ? 'active' : ''} ${isComplete && !isActive ? 'completed' : ''}`}>
-                <div className="journey-step-dot">{isComplete && !isActive ? '✓' : num}</div>
-                <div className="journey-step-label">{phase.label}</div>
-              </div>
-              {index < phases.length - 1 && (
-                <div className={`journey-connector ${isPast ? 'filled' : ''}`} />
-              )}
-            </React.Fragment>
-          );
-        })}
+              return (
+                <React.Fragment key={p.key}>
+                  <div
+                    className={`step-item ${isActive ? 'active' : ''} ${isCompleted ? 'completed' : ''}`}
+                    onClick={() => onGoPhase && onGoPhase(p.key)}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Go to ${p.label} phase`}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onGoPhase && onGoPhase(p.key);
+                      }
+                    }}
+                  >
+                    <span className={`step-circle ${isCompleted && !isActive ? 'circle-done' : isActive ? 'circle-active' : 'circle-idle'}`}>
+                      {isCompleted && !isActive ? '✓' : p.num}
+                    </span>
+                    <span className="step-label">
+                      <span className="step-label-icon">{p.icon}</span> {p.label}
+                    </span>
+                  </div>
+                  {i < PHASES.length - 1 && <span className="step-divider">—</span>}
+                </React.Fragment>
+              );
+            })}
+          </div>
+
+          <button
+            className="audio-btn"
+            onClick={toggleAudio}
+            aria-label={isAudioEnabled ? 'Mute audio' : 'Unmute audio'}
+            title={isAudioEnabled ? 'Mute audio' : 'Unmute audio'}
+          >
+            {isAudioEnabled ? '🔊' : '🔇'}
+          </button>
+        </nav>
       </div>
-    </>
+    </header>
   );
 }

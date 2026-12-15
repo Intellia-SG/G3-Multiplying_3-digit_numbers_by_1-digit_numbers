@@ -2,22 +2,37 @@ import React from 'react';
 import { BADGES } from '../../utils/badgeEngine';
 
 export default function BadgePanel({ badges = [] }) {
-  if (badges.length === 0) return null;
-
   return (
-    <div className="badge-panel" style={{ marginTop: '24px' }}>
-      <h3 style={{ fontFamily: 'var(--font-display)', marginBottom: '12px' }}>Your Badges</h3>
-      <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-        {badges.map(badgeId => {
-          const badgeDef = BADGES.find(b => b.id === badgeId);
-          if (!badgeDef) return null;
-          
+    <div className="badge-panel" style={{ marginTop: '12px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: '12px' }}>
+        {BADGES.map(badgeDef => {
+          const isUnlocked = badges.includes(badgeDef.id);
+          const emoji = badgeDef.label.split(' ')[0];
+          const titleText = badgeDef.label.replace(emoji, '').trim();
+
           return (
-            <div key={badgeId} className="badge-item" title={badgeDef.desc} style={{
-              background: 'rgba(255,255,255,0.1)', padding: '12px', borderRadius: '12px', textAlign: 'center', width: '100px'
-            }}>
-              <div style={{ fontSize: '2rem', marginBottom: '8px' }}>{badgeDef.icon}</div>
-              <div style={{ fontSize: '0.8rem', fontWeight: 600 }}>{badgeDef.label}</div>
+            <div
+              key={badgeDef.id}
+              className={`badge-item ${isUnlocked ? 'unlocked' : 'locked'}`}
+              title={badgeDef.description}
+              style={{
+                background: isUnlocked ? 'rgba(255, 230, 109, 0.14)' : 'rgba(255,255,255,0.05)',
+                border: isUnlocked ? '1.5px solid var(--gold)' : '1px dashed rgba(255,255,255,0.18)',
+                padding: '12px 10px',
+                borderRadius: '14px',
+                textAlign: 'center',
+                opacity: isUnlocked ? 1 : 0.45,
+              }}
+            >
+              <div style={{ fontSize: '1.8rem', marginBottom: '6px' }}>
+                {isUnlocked ? emoji : '🔒'}
+              </div>
+              <div style={{ fontSize: '0.82rem', fontWeight: 700, color: isUnlocked ? 'var(--gold-light)' : 'var(--text-secondary)' }}>
+                {titleText}
+              </div>
+              <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', marginTop: '4px', lineHeight: 1.3 }}>
+                {badgeDef.description}
+              </div>
             </div>
           );
         })}

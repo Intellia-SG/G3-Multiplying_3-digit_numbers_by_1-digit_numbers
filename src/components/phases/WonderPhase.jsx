@@ -1,150 +1,131 @@
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import Orbit from '../shared/Orbit';
+import '../../styles/WonderPhase.css';
+import { BgSymbols } from '../ProgressMap.jsx';
 import { useAudio } from '../../utils/audio';
 import { wonderPhaseNarration } from '../../utils/narration';
 
-// Map each step (0-3) to which narration indices to play (pairs)
 const STEP_NARRATION_MAP = [
-  [0, 1], // step 0: "John runs..." + "Each box holds..."
-  [2, 3], // step 1: "He needs to fill..." + "That's 124..."
-  [4, 5], // step 2: "We could add..." + "But that's slow..."
-  [6, 7], // step 3: "Yes! We can multiply..." + "Let's learn..."
+  [0, 1],
+  [2, 3],
+  [4, 5],
+  [6, 7],
+];
+
+const STEPS = [
+  {
+    emoji: '🍪',
+    title: 'John Runs a Cookie Factory in the USA!',
+    badge: '124 Cookies per Box',
+    desc: 'Each shipping box at Liberty Cookie Factory holds exactly 124 chocolate-chip cookies.',
+    bubble: '🤖 How many cookies fit into just 1 full shipping box?',
+    boxes: 1,
+  },
+  {
+    emoji: '📦',
+    title: 'He Needs to Fill 4 Boxes for a Big Order!',
+    badge: '124 Cookies × 4 Boxes',
+    desc: "A supermarket ordered 4 full boxes. That's 124 cookies… packed four times!",
+    bubble: '🤖 Four identical groups of 124 — how do we find the total?',
+    boxes: 4,
+  },
+  {
+    emoji: '🤔',
+    title: 'We Could Add 124 + 124 + 124 + 124…',
+    badge: 'Repeated Addition = Slow',
+    desc: "Adding 3-digit numbers over and over takes lots of steps. Is there a faster, smarter way?",
+    bubble: '🤖 What if we used place-value multiplication instead?',
+    boxes: 4,
+  },
+  {
+    emoji: '🚀',
+    title: 'Yes! We Can Multiply: 124 × 4',
+    badge: '124 × 4 = ?',
+    desc: "Let's learn three powerful strategies — Base-Ten Blocks, Area Models, and the Column Algorithm!",
+    bubble: "🤖 Ready to see how 124 × 4 works step by step?",
+    boxes: 4,
+  },
 ];
 
 export default function WonderPhase({ onComplete }) {
   const [step, setStep] = useState(0);
-  const { playSequence, stop } = useAudio();
+  const { playSequence } = useAudio();
 
-  const steps = [
-    {
-      emoji: '🍪',
-      question: 'John runs a cookie factory in the USA!',
-      subtext: 'Each box holds 124 cookies…',
-      boxes: 1,
-      orbitMood: 'happy',
-    },
-    {
-      emoji: '📦',
-      question: 'He needs to fill 4 boxes for a big order!',
-      subtext: "That's 124 cookies… four times!",
-      boxes: 4,
-      orbitMood: 'thinking',
-    },
-    {
-      emoji: '🤔',
-      question: 'We could add 124 + 124 + 124 + 124…',
-      subtext: "But that's slow! Is there a faster way?",
-      boxes: 4,
-      orbitMood: 'thinking',
-    },
-    {
-      emoji: '🚀',
-      question: 'Yes! We can multiply: 124 × 4',
-      subtext: "Let's learn to multiply big numbers step by step!",
-      boxes: 4,
-      orbitMood: 'celebrating',
-    },
-  ];
-
-  // Play narration whenever the step changes.
-  // playSequence stops any prior audio before starting.
   useEffect(() => {
     const indices = STEP_NARRATION_MAP[step];
     if (!indices) return;
     const segs = indices.map(i => wonderPhaseNarration[i]).filter(Boolean);
-    return playSequence(segs); // returns cancel function for cleanup
+    return playSequence(segs);
   }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const current = steps[step];
-  const isLast = step === steps.length - 1;
+  const current = STEPS[step];
+  const isLast = step === STEPS.length - 1;
 
   return (
-    <div className="wonder-screen">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.8 }}
-        animate={{ opacity: 1, scale: 1 }}
-        style={{ width: '100%', textAlign: 'center' }}
-      >
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={`emoji-${step}`}
-            initial={{ scale: 0.5, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0.5, opacity: 0 }}
-            transition={{ type: 'spring', stiffness: 300, damping: 20 }}
-            className="wonder-emoji"
-          >
+    <div className="wonder-wrap select-none">
+      <BgSymbols />
+
+      <div className="wonder-content fade-in-up" key={step}>
+        <div className="wonder-card glass-card">
+          <div className="phase-band phase-band--wonder" />
+
+          <div className="wonder-stadium-icon" role="img" aria-label="Wonder icon">
             {current.emoji}
-          </motion.div>
-        </AnimatePresence>
+          </div>
 
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={step}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -20 }}
-            transition={{ duration: 0.3 }}
-          >
-            <h2 className="wonder-question">{current.question}</h2>
-            <p className="wonder-subtext">{current.subtext}</p>
+          <h2 className="wonder-title">{current.title}</h2>
 
-            <div className="wonder-boxes" style={{ justifyContent: 'center', marginBottom: '32px' }}>
-              <AnimatePresence>
-                {Array.from({ length: current.boxes }).map((_, i) => (
-                  <motion.div
-                    className="wonder-box"
-                    key={i}
-                    initial={{ scale: 0, opacity: 0, rotate: -10 }}
-                    animate={{ scale: 1, opacity: 1, rotate: 0 }}
-                    transition={{ delay: i * 0.12, type: 'spring', stiffness: 400, damping: 15 }}
-                  >
-                    🍪
-                  </motion.div>
-                ))}
-              </AnimatePresence>
-            </div>
-          </motion.div>
-        </AnimatePresence>
+          <div className="wonder-number-display">
+            <div className="wonder-num">{current.badge}</div>
+          </div>
 
-        <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', alignItems: 'center', marginTop: '16px' }}>
-          {step > 0 && (
-            <motion.button
-              className="btn btn-outline btn-sm"
-              onClick={() => setStep(s => s - 1)}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-            >
-              ← Back
-            </motion.button>
-          )}
-          <div className="progress-dots" style={{ margin: 0 }}>
-            {steps.map((_, i) => (
-              <div key={i} className={`progress-dot ${i === step ? 'active' : i < step ? 'completed' : ''}`} />
+          <div className="wonder-boxes-row">
+            {Array.from({ length: current.boxes }).map((_, i) => (
+              <div className="wonder-box-tile anim-bounce-in" key={i} style={{ animationDelay: `${i * 0.08}s` }}>
+                <span>🍪</span>
+                <span className="wonder-box-tag">124</span>
+              </div>
             ))}
           </div>
-          {isLast ? (
-            <motion.button
-              className="btn btn-primary btn-sm"
-              onClick={onComplete}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
+
+          <div className="wonder-question-card">
+            <p className="wonder-q">{current.desc}</p>
+          </div>
+
+          <div className="wonder-mascot-row">
+            <div className="intro-speech-bubble" style={{ fontSize: '0.95rem', padding: '8px 18px', borderRadius: '16px' }}>
+              {current.bubble}
+            </div>
+          </div>
+
+          <div className="wonder-nav-row">
+            <button
+              onClick={() => setStep(s => Math.max(0, s - 1))}
+              disabled={step === 0}
+              className="btn btn-outline btn-sm"
             >
-              Let's Learn! 🚀
-            </motion.button>
-          ) : (
-            <motion.button
-              className="btn btn-primary btn-sm"
-              onClick={() => setStep(s => s + 1)}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-            >
-              Next →
-            </motion.button>
-          )}
+              ← Back
+            </button>
+
+            <div className="wonder-dots">
+              {STEPS.map((_, i) => (
+                <div key={i} className={`wonder-dot ${i === step ? 'active' : i < step ? 'done' : ''}`} />
+              ))}
+            </div>
+
+            {isLast ? (
+              <button onClick={onComplete} className="btn btn-primary btn-sm">
+                <span>Explore the Story</span>
+                <span>→</span>
+              </button>
+            ) : (
+              <button onClick={() => setStep(s => s + 1)} className="btn btn-primary btn-sm">
+                <span>Next</span>
+                <span>→</span>
+              </button>
+            )}
+          </div>
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 }
